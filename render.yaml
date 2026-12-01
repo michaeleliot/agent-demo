@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: wikipedia-researcher
+    runtime: python
+    plan: free
+    buildCommand: pip install -r chapter3/requirements.txt
+    startCommand: python -m uvicorn chapter4.main:app --host 0.0.0.0 --port "$PORT"
+    healthCheckPath: /health
+    envVars:
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
+      - key: RESEARCH_API_TOKEN
+        generateValue: true
