@@ -6,9 +6,11 @@ We’ll deploy one FastAPI service on Render. The service starts the Wikipedia M
 
 ## 1. Decide what the service exposes
 
-[The free hosting example](chapter5/main.py) reuses the Chapter 3 handler for standalone requests. The session-enabled deployment is covered below. It leaves `GET /health` open so Render can check whether FastAPI responds without running the researcher. It requires a bearer token for `POST /run` before starting the MCP subprocess or making an OpenRouter call.
+The free Blueprint runs the [Chapter 5 app](chapter5/main.py), which reuses the session routes from Chapter 4. It leaves `GET /health` open so Render can check whether FastAPI responds without running the researcher. It requires Alice’s bearer token for `POST /run` and `GET /sessions`.
 
-The app uses two secrets. `OPENROUTER_API_KEY` belongs on the server and is used for model calls. `RESEARCH_API_TOKEN` is what an authorized caller sends to our API. Keep both in environment variables.
+The app uses two secrets. `OPENROUTER_API_KEY` belongs on the server and is used for model calls. Render generates and stores `RESEARCH_API_TOKEN` in the service environment. The hosted app checks the caller’s bearer token directly against that value. Every authorized request uses `alice` as its session owner. SQLite stores the owner on each session, and the hosted app uses no SQLite user row or token hash.
+
+**Sessions on the free service won’t survive a redeploy.** Render’s default filesystem is ephemeral. The environment token still works after a redeploy. Old session IDs return `404`. [Render persistent disks](https://render.com/docs/disks)
 
 The API also gives each research request a 90-second deadline. Chapter 3’s search and model call limits still apply. The deadline covers elapsed time across the whole run, including retries and slow responses.
 
@@ -67,26 +69,42 @@ curl -sS -w '\nHTTP %{http_code}\n' "$SERVICE_URL/run" \
   -d '{"question":"Which planets do Europa and Enceladus orbit?"}'
 ```
 
-The response includes the short answer and the search and skill trace. Send the same request without the authorization header and the API returns `401`. The health check tests FastAPI. The authenticated request tests the rest of the path through OpenRouter, MCP, and Wikipedia.
+### Try the same conversation in Swagger
+
+Open `/docs` on your Render service. Click **Authorize** and paste the value
+of `RESEARCH_API_TOKEN` by itself. Under **POST /run**, click **Try it out**
+and send the first question from Chapter 4:
+
+```json
+{"question":"Which planets do Europa and Enceladus orbit?"}
+```
+
+Copy the `session_id` from the response. Replace the example UUID below with
+that ID, then submit the follow-up through **POST /run**:
+
+```json
+{
+  "session_id": "00000000-0000-4000-8000-000000000000",
+  "question": "Which one has water plumes?"
+}
+```
+
+The follow-up response keeps the same session ID. The researcher uses the saved
+turn to resolve which moons “one” refers to. Try **GET /sessions** to see the
+session ID in Alice’s list. Requests to either route without a valid token
+return `401`.
 
 ## 4. Deploy with persistent sessions
 
-The free Blueprint runs standalone requests. To host the session-enabled API
-from Chapter 4, create a paid Render web service with a persistent disk mounted
+To retain sessions across deploys, create a paid Render web service with a persistent disk mounted
 at `/var/data`. Render’s default filesystem is ephemeral, and only files under
 the disk mount survive restarts and redeploys. A disk belongs to one service
 instance. [Render persistent disks](https://render.com/docs/disks)
 
-Use the same build command and health check. Set the start command to:
-
-```sh
-python -m uvicorn chapter4.main:app --host 0.0.0.0 --port "$PORT"
-```
-
-Set `OPENROUTER_API_KEY` and `RESEARCH_DB_PATH=/var/data/sessions.sqlite3`
-in the service environment. Once the disk is mounted, run
-`python -m chapter4.users alice` in the service shell to issue Alice’s token.
-Authorize with that token. After deployment,
+Use the same build command, start command, and health check. Set
+`OPENROUTER_API_KEY`, a generated `RESEARCH_API_TOKEN`, and
+`RESEARCH_DB_PATH=/var/data/sessions.sqlite3` in the service environment.
+Authorize with the research token. After deployment,
 start a session and reuse its ID on a follow-up. Redeploy and repeat the
 follow-up with the same ID to verify that the history survived.
 

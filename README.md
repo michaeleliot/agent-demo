@@ -73,6 +73,6 @@ SQLite sessions. Issue a token with `python -m chapter4.users alice` and start
 ## Host Chapter 5
 
 [Chapter 5](blog-post-chapter-5.md) covers hosting on Render. The free Blueprint
-starts `chapter5.main:app` for standalone requests using `RESEARCH_API_TOKEN`.
-The chapter also shows how to host the session-enabled `chapter4.main:app`
-using a persistent disk.
+starts `chapter5.main:app`, which authenticates with `RESEARCH_API_TOKEN` and
+uses Alice as the session owner. Free-tier sessions are lost on redeploy. The
+chapter also shows how to keep them on a persistent disk.
