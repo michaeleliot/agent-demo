@@ -21,13 +21,19 @@ def health() -> dict[str, str]:
 
 @app.post("/run")
 async def run(request: RunRequest) -> ResearchResult:
+    return await run_with_history(request.question)
+
+
+async def run_with_history(
+    question: str, *, history: tuple[tuple[str, str], ...] = (),
+) -> ResearchResult:
     api_key = os.getenv("OPENROUTER_API_KEY")
     if not api_key:
         raise HTTPException(status_code=503, detail="OpenRouter API key is missing.")
     model = os.getenv("OPENROUTER_MODEL", "openrouter/free")
     try:
         async with httpx.AsyncClient(timeout=20.0) as client:
-            return await research(client, api_key, model, request.question)
+            return await research(client, api_key, model, question, history=history)
     except httpx.TimeoutException as exc:
         raise HTTPException(status_code=504, detail="OpenRouter timed out.") from exc
     except httpx.HTTPStatusError as exc:

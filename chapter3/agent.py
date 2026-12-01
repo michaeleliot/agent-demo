@@ -31,7 +31,8 @@ class ResearchResult(BaseModel):
 
 
 async def run_research(
-    client: httpx.AsyncClient, session: ClientSession, api_key: str, model: str, question: str
+    client: httpx.AsyncClient, session: ClientSession, api_key: str, model: str, question: str,
+    *, history: tuple[tuple[str, str], ...] = (),
 ) -> ResearchResult:
     advertised = (await session.list_tools()).tools
     tools = [
@@ -66,8 +67,13 @@ async def run_research(
                 f"Skill catalog:\n{catalog}"
             ),
         },
-        {"role": "user", "content": question},
     ]
+    for earlier_question, earlier_answer in history:
+        messages.extend([
+            {"role": "user", "content": earlier_question},
+            {"role": "assistant", "content": earlier_answer},
+        ])
+    messages.append({"role": "user", "content": question})
     searches: list[SearchStep] = []
     skills_loaded: list[str] = []
     hooks = SearchHooks()
@@ -173,7 +179,8 @@ async def run_research(
 
 
 async def research(
-    client: httpx.AsyncClient, api_key: str, model: str, question: str
+    client: httpx.AsyncClient, api_key: str, model: str, question: str,
+    *, history: tuple[tuple[str, str], ...] = (),
 ) -> ResearchResult:
     server = StdioServerParameters(
         command=sys.executable,
@@ -185,7 +192,7 @@ async def research(
         async with ClientSession(reader, writer) as session:
             try:
                 await session.initialize()
-                return await run_research(client, session, api_key, model, question)
+                return await run_research(client, session, api_key, model, question, history=history)
             except (httpx.HTTPError, ModelResponseError, McpError) as exc:
                 # Exit the MCP task groups before propagating the request error.
                 failure = exc

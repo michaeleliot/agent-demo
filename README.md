@@ -64,15 +64,15 @@ Each request uses the server's OpenRouter quota.
 For Chapter 2, install from `chapter2/requirements.txt` and use
 `chapter2.main:app` as the Uvicorn app.
 
-## Host Chapter 4
+## Run Chapter 4
 
-[Chapter 4](blog-post-chapter-4.md) wraps the Chapter 3 researcher in an authenticated
-API. To run it locally, load `OPENROUTER_API_KEY` and `RESEARCH_API_TOKEN`,
-install from `chapter3/requirements.txt`, and start it from the repository root:
+[Chapter 4](blog-post-chapter-4.md) adds individual bearer tokens and resumable
+SQLite sessions. Issue a token with `python -m chapter4.users alice` and start
+`chapter4.main:app` from the repository root. The post shows how to start, resume, and list sessions.
 
-```sh
-.venv/bin/python -m uvicorn chapter4.main:app --reload
-```
+## Host Chapter 5
 
-Use the root `render.yaml` to deploy the hosted service. Send the service token
-as `Authorization: Bearer <token>` to call `POST /run`.
+[Chapter 5](blog-post-chapter-5.md) covers hosting on Render. The free Blueprint
+starts `chapter5.main:app` for standalone requests using `RESEARCH_API_TOKEN`.
+The chapter also shows how to host the session-enabled `chapter4.main:app`
+using a persistent disk.
