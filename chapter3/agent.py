@@ -23,7 +23,7 @@ MAX_MODEL_CALLS = 4
 
 class ResearchResult(BaseModel):
     answer: str
-    status: Literal["completed", "limit_reached"]
+    status: Literal["completed", "insufficient_evidence", "limit_reached"]
     model_calls: int
     searches: list[SearchStep]
     skills_loaded: list[str]
@@ -71,6 +71,7 @@ async def run_research(
     searches: list[SearchStep] = []
     skills_loaded: list[str] = []
     hooks = SearchHooks()
+    has_evidence = False
 
     for model_calls in range(1, MAX_MODEL_CALLS + 1):
         response = await client.post(
@@ -95,10 +96,11 @@ async def run_research(
             raise ModelResponseError("Invalid assistant message") from exc
 
         if not calls:
-            if not isinstance(answer, str) or not answer.strip():
+            if has_evidence and (not isinstance(answer, str) or not answer.strip()):
                 raise ModelResponseError("Empty assistant answer")
             return ResearchResult(
-                answer=answer.strip(), status="completed",
+                answer=answer.strip() if has_evidence else "I couldn't verify the answer using Wikipedia.",
+                status="completed" if has_evidence else "insufficient_evidence",
                 model_calls=model_calls, searches=searches,
                 skills_loaded=skills_loaded, hook_events=hooks.events,
             )
@@ -152,6 +154,9 @@ async def run_research(
                         result = await session.call_tool(name, arguments={"query": query})
                         content = result.model_dump_json(exclude_none=True)
                         is_error = result.isError
+                        hits = (result.structuredContent or {}).get("result", [])
+                        if not is_error and any(hit["excerpt"].strip() for hit in hits):
+                            has_evidence = True
                     except McpError:
                         content = "Wikipedia lookup failed."
                         is_error = True

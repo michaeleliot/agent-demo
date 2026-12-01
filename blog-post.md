@@ -115,7 +115,9 @@ from urllib.parse import quote
 response = await client.get(
     "https://en.wikipedia.org/w/rest.php/v1/search/page",
     params={"q": query, "limit": 3},
-    headers={"User-Agent": "BuildingAgentsFromScratch/1.0 (Wikipedia lookup tutorial)"},
+    headers={
+        "User-Agent": "BuildingAgentsFromScratchBot/1.0 (https://github.com/michaeleliot/agent-demo)"
+    },
 )
 response.raise_for_status()
 pages = WikipediaSearchResponse.model_validate_json(response.content).pages

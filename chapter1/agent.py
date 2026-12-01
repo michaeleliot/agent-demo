@@ -12,6 +12,7 @@ from pydantic import BaseModel, ValidationError
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 WIKIPEDIA_URL = "https://en.wikipedia.org"
 WIKIPEDIA_SEARCH_URL = f"{WIKIPEDIA_URL}/w/rest.php/v1/search/page"
+WIKIPEDIA_USER_AGENT = "BuildingAgentsFromScratchBot/1.0 (https://github.com/michaeleliot/agent-demo)"
 MAX_SEARCH_ROUNDS = 3
 
 
@@ -83,7 +84,7 @@ async def search_wikipedia(client: httpx.AsyncClient, query: str) -> list[Search
         response = await client.get(
             WIKIPEDIA_SEARCH_URL,
             params={"q": query, "limit": 3},
-            headers={"User-Agent": "BuildingAgentsFromScratch/1.0 (Wikipedia lookup tutorial)"},
+            headers={"User-Agent": WIKIPEDIA_USER_AGENT},
         )
         response.raise_for_status()
         pages = WikipediaSearchResponse.model_validate_json(response.content).pages
