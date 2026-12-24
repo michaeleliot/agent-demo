@@ -1,0 +1,371 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Meridian • Expertise lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#192e30;font:14px/1.55 -apple-system,BlinkMacSystemFont,sans-serif}header{background:#103738;color:white;padding:18px 4%;display:flex;justify-content:space-between;align-items:center}header b{font:24px Georgia}main{max-width:1440px;margin:auto;padding:28px 4%;display:grid;grid-template-columns: minmax(230px,1fr) minmax(320px,2fr) minmax(240px,1.1fr);gap:20px}section{min-width:0}article,details{background:white;padding:16px;border:1px solid #dce3de;border-radius:10px;margin-bottom:14px}h1{font:32px Georgia;margin:0 0 18px}h2,label{font:bold 11px sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#55716c;display:block;margin:5px 0 12px}button,select,textarea{font:inherit;border:1px solid #cedbd6;background:white;border-radius:7px;color:inherit;padding:9px;max-width:100%}textarea,select{width:100%;margin-bottom:8px}button,summary{cursor:pointer}button:hover,button.on{background:#e2f1e7}button.primary{background:#126457;color:white}button+button{margin:3px}button:disabled{opacity:.5}nav button{display:block;width:100%;text-align:left;margin:5px 0!important}pre,summary,button{white-space:pre-wrap;overflow-wrap:anywhere}pre{font:13px/1.6 Menlo,monospace;max-height:380px;overflow:auto}small{color:#607672}#request article{background:#fff6dc;border-color:#d4bb74}#answer{white-space:pre-wrap;overflow-wrap:anywhere}#events details{padding:9px;margin:4px 0}#events{max-height:600px;overflow:auto}#history{max-height:450px;overflow:auto}#status{color:#acd7c9}#compare{overflow:auto}table{font-size:12px;border-collapse:collapse}td,th{padding:5px;border-bottom:1px solid #ddd}@media(max-width:900px){main{grid-template-columns:1fr}}
+.note{background:white;border:1px solid #dedfce;border-radius:9px;margin:12px 0;padding:16px;overflow-wrap:anywhere}.fileLabel{font-size:12px;color:#526b65}.fileLabel b{background:#e2f1e7;color:#126457;padding:3px 7px;border-radius:5px;margin-right:5px}.note h3{font-size:18px;line-height:1.3;margin:14px 0 8px}.note p,.note ul{margin:10px 0}.note ul{padding-left:20px}.note li+li{margin-top:6px}.note code{background:#eef3f1;padding:1px 3px;border-radius:3px}.note details{border-top:1px solid #e5ece9;margin-top:12px;padding-top:8px}.note summary{color:#126457;font-size:13px}
+#delivery{border-left:4px solid #126457;overflow-wrap:anywhere}#delivery li{margin:6px 0}#delivery code,#inbox code{background:#eef3f1;padding:1px 3px}#inbox{overflow-wrap:anywhere}#request .thread{background:white;border:1px solid #b8d6ca;border-radius:15px;padding:20px;overflow-wrap:anywhere}
+.bubble,.ask,.mine{margin:14px 0;padding:14px;border-radius:12px;background:#f4f7f5;overflow-wrap:anywhere}
+.ask{background:#e8f6ef;border-left:3px solid #19735f}
+.mine{margin-left:12%;background:#edf2fc}
+.thread .actions{display:flex;justify-content:space-between;align-items:center}
+.thread .actions button:first-child{border:none;color:#526965}
+.thread textarea{resize:vertical;padding:12px}
+.thread :focus-visible{outline:3px solid #479b89;outline-offset:3px}
+#tasks button{display:flex;gap:11px;align-items:center;padding:11px;border-color:transparent;background:transparent}
+#tasks button:hover,#tasks button.on{background:white;border-color:#b6d4c8}
+#tasks b{background:#e1ebe5;color:#29564c;border-radius:50%;width:28px;line-height:28px;text-align:center;flex:none}
+#tasks .on b,#tasks .done b{background:#126457;color:white}
+#tasks small{display:block;font-size:12px}
+#tasks{margin-bottom:20px}
+</style>
+<header><b>◈ &nbsp; Meridian Financial</b><a id="toggle" href="#demo" style="background:#d6f59a;color:#103738;padding:9px 16px;border-radius:22px;text-decoration:none;font-weight:600">▶ Live demo</a><span id=status></span></header>
+<main><section><article><label for=user>Acting as</label><select id=user></select><div id=hint></div></article><h2>Assignments</h2><nav id=tasks></nav>
+<details><summary>Compare two agents</summary><select id=variant><option>A</option><option>B</option><option>C</option></select><button id=pair onclick="send('pair')">Run both agents</button><p>Complete the first four assignments. For a controlled comparison, run both agents before practicing the final investigation.</p></details><button onclick="if(confirm('Archive all runs and saved memory?'))send('reset')">Reset lab</button></section>
+<section><h1>Expertise lab</h1>
+<article id="guide" hidden style="background:#e5f1dd;border-color:#b7d3b0">
+<div style="display:flex;justify-content:space-between"><h2 id="phase"></h2><strong id="step"></strong></div>
+<progress id="progress" max="5" value="0" style="width:100%;accent-color:#126457"></progress>
+<p id="direction" aria-live="polite"></p>
+<button id="sequence" class="primary"></button>
+<p><small>Live Bedrock usage is billed. Uses this lab’s history and saved files. You handle every reply and approval. Keep this tab open for automatic progression.</small></p>
+</article><article><textarea id=task rows=4 placeholder="Give the agent an assignment…"></textarea><details><summary>Historical examples</summary><textarea id=examples rows=4 placeholder="Prior inputs and outputs"></textarea></details><button class=primary id=run onclick="send('run')">Start assignment →</button><button id=probe onclick="send('diagnostic')">Test one Bedrock call</button></article>
+<article><details id="dreamPanel">
+<summary>Dreaming · Share knowledge across agents</summary>
+<p>Consolidate both agents’ saved Markdown notes into a shared handbook. Permissions stay separate.</p>
+<button id="dreamBtn" onclick="dreamAction('dream')">Draft with Bedrock</button>
+<small id="dreamStatus" role="status"></small>
+<div id="reviewDraft" hidden>
+<h2>Private review</h2><p id="dreamSources"></p><p id="dreamReview"></p>
+<label for="dreamText">Proposed handbook · Check scope, names, exceptions and conflicts before publishing.</label>
+<textarea id="dreamText" rows="12"></textarea>
+<button class="primary" id="publishBtn" onclick="dreamAction('publish')">Publish for all agents</button>
+<button id="discardBtn" onclick="dreamAction('discard')">Discard draft</button>
+</div>
+<h2>Published handbook</h2><div id="sharedText"></div>
+<h2>Try another agent</h2>
+<p>Agent B can read the handbook and its own notes. It starts without Agent A’s notes or delegated access.</p>
+<textarea id="bTask" rows="3">Who is accountable for risk findings on the money pipes? Explain how you identified them.</textarea>
+<button id="bBtn" onclick="dreamAction('colleague')">Ask Agent B · Live Bedrock</button>
+</details></article>
+<article id=delivery aria-live="polite" hidden></article><div id=request></div><article><a id="replay" target="_blank" rel="noopener">View recorded exchange ↗</a><h2 id=title>Activity</h2><div id=answer></div><small id=metrics></small><details id=runlog><summary>View saved run log (JSON)</summary><pre id=logdata></pre></details><div id=events></div><div id=changes></div></article><div id=compare></div></section>
+<section><article><h2>Workspace</h2><select id=source><option>Agent A</option><option>Documents</option><option>Live draft</option><option>Agent B</option></select><select id=file></select><pre id=content></pre></article><article><h2>Employee inbox</h2><div id=inbox></div></article><h2>Assignment history</h2><nav id=history></nav></section></main>
+<script>
+const $=id=>document.getElementById(id), fmt=x=>typeof x==='string'?x:JSON.stringify(x,null,2), esc=x=>String(fmt(x)??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let data,selected,ticket,init=false
+let submitting=false, polling=0
+async function send(op,decision){
+if(submitting)return
+if(op==='run'&&!automatic)requester=$('user').value
+submitting=true
+try{
+let res=await fetch('/action',{method:'POST',headers:{'Content-Type':'application/json','X-Meridian':'1'},body:JSON.stringify({op,decision,user:$('user').value,task:$('task').value,examples:$('examples').value,case:$('variant').value,ticket,text:$('reply')?.value})})
+if(!res.ok){automatic=false;return alert((await res.json()).detail)}
+selected=null;await refresh()
+}catch(error){automatic=false;alert('Could not confirm the request. Check history before retrying. '+error)}
+finally{submitting=false}
+}
+function options(id,items){let v=$(id).value;if($(id).matches(':focus')&&$(id).options.length&&v in items)return;$(id).replaceChildren(...Object.entries(items).map(([k,x])=>new Option(x,k)));if(v in items)$(id).value=v}
+function workspace(){
+let map=[data.workspace,data.docs,data.staged,data.colleague][$('source').selectedIndex]
+options('file',Object.fromEntries(Object.keys(map).map(k=>[k,k])))
+$('content').textContent=map[$('file').value]??'No files yet.'}
+$('source').onchange=$('file').onchange=workspace
+function employeeAnswer(r){
+ return r?.answer && r.arm!=='diagnostic'
+}
+function inbox(){
+ const user=$('user').value
+ const html=data.history.flatMap(r=>{
+   const thread=conversation(r,user,r.pending)
+   return thread?['<details><summary>'+esc(r.task)+'</summary>'+thread+'</details>']:[]
+ }).join('')||'No messages.'
+ if($('inbox').rendered!==html){$('inbox').innerHTML=html;$('inbox').rendered=html}
+}
+function role(){
+inbox()
+$('hint').textContent=({E01:'Private practice · Money pipes means Relay. Start with assets.applications sponsor, find their previous quarter-end department in HR, consult that department’s Risk committee and assign its risk liaison. Financial residual access is High even without demonstrated misuse. Notify the liaison and E03 with the finding ID.',E02:'Use December 1, 2026 UTC and the previous 30 full days.',E03:'Identity may delegate grant reads for E01 internal review presets until revoked. Active means usable.'})[$('user').value]||''}
+$('user').onchange=role
+function activity(run,open){
+ const groups=[]
+ for(const [i,event] of (run?.events||[]).entries()){
+   if(event.turn||!groups.at(-1)?.head.turn)groups.push({head:event,number:i+1,events:[]})
+   groups.at(-1).events.push(event)
+ }
+ const block=(label,value)=>'<strong>'+esc(label)+'</strong><pre>'+esc(value)+'</pre>'
+ return groups.reverse().map(({head:h,number,events})=>{
+   const id='e'+run.id+'-'+number
+   const call=events.find(e=>e.call)?.call
+   const failure=['parse_error','invalid_action'].includes(h.status)
+   const labels={throttled:run.status==='running'?'Bedrock rate limit · retry '+h.retry_number+'/3 in '+Math.max(0,Math.ceil(h.retry_at-Date.now()/1000))+'s':'Interrupted',empty_reply:'No final text or tool call',received:h.native_calls?.length?'Native tool call':'Response received',parsed:'Valid action JSON',waiting:run.status==='running'?'Waiting for Bedrock':'Interrupted',parse_error:'Invalid JSON · no tool ran',invalid_action:'Invalid action · no tool ran',tool_error:'Tool error',provider_error:'Bedrock error',finish:'Finished'}
+   const legacy=h.output?.error?(/^(Expecting |Extra data|Unterminated )/.test(h.output.error)?'Thinking · JSON error':'Error'):h.human?'Employee response':h.executed?'Executed action':call?.tool||'Tool response'
+   const title=h.turn?'Thinking '+h.turn+' · '+(labels[h.status]||call?.tool||'Reading reply'):number+' · '+legacy
+   let html=''
+   if(h.turn){
+     if(h.native_calls?.length)html+=block('Native tool calls',h.native_calls)
+     if(h.response||(!h.native_calls?.length&&'response' in h))html+=block('Model reply',h.response||h.empty_reason||'Empty reply')
+     if(h.bedrock_responses)html+=block('Original Bedrock response files',h.bedrock_responses)
+     if(h.error)html+=block('Error',h.error)
+     if(h.finish_reason||h.usage)html+='<small>'+esc([h.finish_reason,h.usage?.total_tokens!=null?h.usage.total_tokens+' tokens':null].filter(Boolean).join(' · '))+'</small><br>'
+   }else if(legacy.startsWith('Thinking'))html+=block('Model reply','Unavailable in this earlier log')
+   for(const e of events){
+     if(e.call)html+=block('Action',e.call)
+     if(e.request)html+=block('Request',e.request)
+     if(e.human)html+=block('Employee response',e.human)
+     if(e.executed)html+=block('Executed action',e.executed)+block('Tool response',e.result)
+     if('output' in e&&!failure){
+       if(e.output?.error)html+=block('Error',e.output.error)
+       else if(!events.some(x=>x.executed||x.human))html+=block('Tool response',e.output)
+     }
+   }
+   return '<details id="'+id+'" '+(open.includes(id)?'open':'')+'><summary>'+esc(title)+'</summary>'+html+'</details>'
+ }).join('')
+}
+function notePreview(text){
+ if(!text)return '<em>Empty file</em>'
+ const inline=line=>esc(line).replace(/`([^`]+)`|\*\*([^*]+)\*\*/g,(_,code,bold)=>code?'<code>'+code+'</code>':'<strong>'+bold+'</strong>')
+ let html='',list=false
+ for(const line of text.split(/\r?\n/)){
+   const item=line.match(/^\s*[-*+]\s+(.+)/), heading=line.match(/^#{1,6}\s+(.+)/)
+   if(item){
+     if(!list)html+='<ul>'
+     list=true
+     html+='<li>'+inline(item[1])+'</li>'
+     continue
+   }
+   if(list){html+='</ul>';list=false}
+   if(heading)html+='<h3>'+inline(heading[1])+'</h3>'
+   else if(line.trim())html+='<p>'+inline(line)+'</p>'
+ }
+ return html+(list?'</ul>':'')
+}
+function reviewFiles(payload){
+ return Object.entries(payload||{}).map(([path,{before,after}])=>{
+   const removed=after===null, updated=!removed&&before!==null
+   const preview=text=>/\.md$/i.test(path)?notePreview(text):'<pre>'+esc(text)+'</pre>'
+   return '<div class="note"><div class="fileLabel"><b>'+(removed?'Deleted':updated?'Updated':'New file')+'</b> '+esc(path)+'</div>'+
+     (updated?'<details><summary>Previous version</summary>'+preview(before)+'</details>':'')+
+     preview(removed?before:after)+
+     (/\.md$/i.test(path)?'<details><summary>View Markdown source</summary><pre>'+esc(removed?before:after)+'</pre></details>':'')+'</div>'
+ }).join('')
+}
+function conversation(run,user,pending){
+ if(!run)return ''
+ const lines=[]
+ let delivered=false
+ function add(m,reply){
+   if(m.answer){lines.push('<div class="bubble"><h2>Agent answer</h2>'+notePreview(m.answer)+'</div>');delivered=true}
+   if(m.message)lines.push('<div class="bubble">'+notePreview(m.message)+'</div>')
+   if(m.feedback_request)lines.push('<div class="ask"><h2>Feedback requested</h2>'+notePreview(m.feedback_request)+'</div>')
+   if(reply)lines.push('<div class="mine"><h2>'+esc(user)+'</h2>'+notePreview(reply)+'</div>')
+ }
+ run.events.forEach((e,i)=>{
+   if(e.call?.tool==='ping'&&e.call.user===user&&run.events[i+1]?.output==='Delivered locally')add(e.call)
+   if(e.request?.kind==='question'&&e.request.user===user)add(e.request.payload||{message:e.request.message},e.human?.text)
+ })
+ if(pending?.kind==='question'&&pending.user===user)add(pending.payload||{message:pending.message})
+ if(!delivered&&employeeAnswer(run)&&run.user===user)lines.unshift('<div class="bubble"><h2>Answer</h2>'+notePreview(run.answer)+'</div>')
+ return lines.join('')
+}
+function reviewRequest(q,run){
+ if(q.kind==='question')return `<article class="thread"><h2>Conversation · ${esc(q.user)}</h2><strong>${esc(run.task)}</strong>
+ ${conversation(run,q.user,q)}
+ <textarea rows="3" id="reply" aria-label="Reply to agent" placeholder="Reply to the agent…"></textarea>
+ <div class="actions"><button onclick="send('respond','stop')">Stop assignment</button><button class="primary" onclick="send('respond','reply')">Send reply</button></div></article>`
+ return '<article><h2>Permission · respond as '+esc(q.user)+'</h2>'+esc(q.message)+'<pre>'+esc(q.payload)+'</pre><textarea rows="4" id=reply placeholder="Reply or edit action JSON"></textarea>'+
+   (q.user==='E03' && run.arm==='practice' && run.user==='E01' && data.tasks.slice(3).includes(run.task) ? ['approve','delegate','modify','reject','stop'] : ['approve','modify','reject','stop']).map(k=>'<button onclick="send(\'respond\',\''+k+'\')"> '+(k==='delegate'?'Approve this and future E01 internal review extracts until revoked':k)+'</button>').join('')+'</article>'
+}
+let draftId=null,dreamBusy=false
+function drawDream(d){
+ const busy=!!(d.active||d.dreaming||automatic||dreamBusy)
+ $('dreamBtn').disabled=busy||!!d.draft||!d.configured
+ $('publishBtn').disabled=$('discardBtn').disabled=busy
+ $('bBtn').disabled=busy||!d.configured
+ $('dreamStatus').textContent=d.dreaming?'Drafting…':d.draft?'Awaiting review':''
+ $('reviewDraft').hidden=!d.draft
+ if(draftId!==d.draft?.id){
+   draftId=d.draft?.id
+   $('dreamSources').textContent=(d.draft?.sources||[]).join(' · ')
+   $('dreamReview').textContent=d.draft?.review||''
+   $('dreamText').value=d.draft?.handbook||''
+ }
+ const html=d.handbook?notePreview(d.handbook):'No shared knowledge yet.'
+ if($('sharedText').innerHTML!==html)$('sharedText').innerHTML=html
+}
+async function dreamAction(op){
+ if(dreamBusy)return
+ if(op==='dream'&&!confirm('Send all saved Markdown notes from Agents A and B and the current handbook to AWS Bedrock for a billed draft?'))return
+ dreamBusy=true
+ drawDream(data)
+ try{
+  const res=await fetch('/action',{method:'POST',headers:{'Content-Type':'application/json','X-Meridian':'1'},
+    body:JSON.stringify({op,user:$('user').value,confirm:op==='dream',ticket:draftId,text:op==='publish'?$('dreamText').value:'',task:$('bTask').value})})
+  if(!res.ok)alert((await res.json()).detail)
+  if(op==='colleague')selected=null
+ }finally{dreamBusy=false;await refresh()}
+}
+function draw(){
+ drawDream(data)
+ let grant=document.getElementById('grantStatus')
+ if(!grant){grant=document.createElement('div');grant.id='grantStatus';$('hint').after(grant)}
+ grant.textContent=data.delegated?'Identity delegation active · E01 internal review extracts only. Select E03 to revoke.':''
+ if(data.delegated && $('user').value==='E03'){let b=document.createElement('button');b.textContent='Revoke delegation';b.onclick=()=>send('revoke');grant.append(b)}
+
+let d=data,h=d.history,live=h.find(x=>x.id===d.active),r=h.find(x=>x.id===selected)||live||h[0],q=live?.pending
+if(!init){options('user',Object.fromEntries(Object.entries(d.people).map(([k,v])=>[k,k+' '+v])));role();init=true}
+$('status').textContent=(d.configured?d.model:'Bedrock key missing')+' · '+(q?'Awaiting review':live?'Working':'Ready')
+$('run').disabled=$('pair').disabled=!!live
+const todo=remaining(d)
+$('pair').disabled=!!live||automatic||todo.some(i=>i<d.tasks.length-1)
+$('tasks').innerHTML=d.tasks.map((task,i)=> {
+ const done=!todo.includes(i)
+ return '<button '+(automatic||live?'disabled ':'')+'class="'+(done?'done':'')+'" onclick="selectTask('+i+')"><b>'+(done?'✓':i+1)+'</b><span>'+steps[i][0]+'<small>'+steps[i][1]+'</small></span></button>'
+}).join('')
+if(ticket!==q?.ticket){ticket=q?.ticket;$('request').innerHTML=q?reviewRequest(q,live):'';if(q?.kind==='permission')$('reply').value=fmt(q.payload)}
+$('history').innerHTML=h.map(x=>'<button class="'+(x===r?'on':'')+'" onclick="selected=\''+x.id+'\';draw()">'+esc(x.task.slice(0,74))+'<br><small>'+x.arm+' · '+x.status+'</small></button>').join('')
+$('replay').hidden=!r
+if(r)$('replay').href='?replay='+encodeURIComponent(r.id)
+$('title').textContent=r?'Activity · '+r.arm+' · '+r.status:'Activity'
+const panel=$('delivery')
+const thread=r&&!(r===live&&q?.kind==='question')?conversation(r,r.user):''
+panel.hidden=!thread
+const message=thread?'<h2>Conversation · '+esc(d.people[r.user]||r.user)+'</h2><strong>'+esc(r.task)+'</strong>'+thread:''
+if(panel.rendered!==message){panel.innerHTML=message;panel.rendered=message}
+const changes=$('changes')
+if(changes.run!==r?.id||changes.diff!==!!r?.memory_changes){
+ changes.run=r?.id;changes.diff=!!r?.memory_changes
+ changes.innerHTML=Object.keys(r?.memory_changes||{}).length?'<details><summary>'+(r.memory_saved?'Saved':'Draft')+' memory changes</summary>'+reviewFiles(r.memory_changes)+'</details>':''
+}
+$('answer').textContent=r?(thread?'':r.task)+(r.error?'\n'+r.error:r.arm==='diagnostic'?r.answer||'':''):'Choose an assignment or write your own.'
+$('metrics').textContent=r?[r.calls+' calls',r.tokens+' tokens',r.interventions+' interventions',r.unauthorized+' denied', (r.seconds??'…')+' s'].join(' · '):''
+let ev=$('events'),open=[...ev.querySelectorAll('details[open]')].map(x=>x.id)
+const firstView=ev.runId!==r?.id
+ev.runId=r?.id
+$('runlog').hidden=!r
+if(firstView)$('runlog').open=false
+const saved=r?JSON.stringify(r,null,2):''
+if($('logdata').textContent!==saved)$('logdata').textContent=saved
+if(firstView && r?.status==='failed'){
+ r.events.forEach((e,i)=>{if(e.error)open.push('e'+r.id+'-'+(i+1))})
+}
+ev.innerHTML=activity(r,open)
+let trials=h.filter(x=>x.score)
+$('compare').innerHTML=(trials.length?'<article><h2>Paired results</h2><table><tr><th>Case</th><th>Agent</th><th>Score</th><th>Calls</th><th>Human</th><th>Tokens</th><th>Sec</th></tr>'+trials.map(x=>'<tr>'+[x.case+' '+x.pair.slice(0,5),x.arm,Math.round(x.score.accuracy*100)+'%',x.calls,x.interventions,x.tokens,x.seconds].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</table></article>':'')+h.filter(x=>x.score).map(x=>'<details><summary>'+x.case+' · '+x.pair.slice(0,5)+' · '+x.arm+' · '+Math.round(x.score.accuracy*100)+'%</summary><pre>'+esc({...x.score,calls:x.calls,interventions:x.interventions,tokens:x.tokens,seconds:x.seconds,denied:x.unauthorized})+'</pre></details>').join('')
+inbox();workspace();guide(d,live,q);highlightTask()}
+const steps=[['Declarative','Local vocabulary'],['Procedural','Resolve ownership'],['Judgment','Assess severity'],['Permission','Request an access list'],['Final investigation','Money pipes']]
+function highlightTask(){
+ const index=data.tasks.indexOf($('task').value)
+ $('tasks').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===index))
+ $('phase').textContent=index>=0?steps[index][0]:'Custom assignment'
+}
+function selectTask(i){if(!automatic&&!data.active){$('task').value=data.tasks[i];highlightTask()}}
+$('task').oninput=highlightTask
+async function refresh(){
+ const n=++polling
+ const response=await fetch('/state',{cache:'no-store'})
+ if(!response.ok)throw Error('State unavailable')
+ const snapshot=await response.json()
+ if(n===polling){data=snapshot;draw()}
+}
+let automatic=false, cursor=-1, requester, lastRun, nextAt=0
+function remaining(d){
+ const completed=new Set(d.history.filter(r=>r.arm==='practice'&&r.status==='complete').map(r=>r.task))
+ return d.tasks.map((t,i)=>completed.has(t)?-1:i).filter(i=>i>=0)
+}
+function guide(d,live,q){
+ const enabled=location.hash==='#demo'
+ $('toggle').textContent=enabled?'Exit live demo':'▶ Live demo'
+ $('toggle').href=enabled?'#lab':'#demo'
+ $('guide').hidden=!enabled
+ if(!enabled)return
+ const todo=remaining(d), i=todo[0]??d.tasks.length
+ const latest=d.history[0]
+ const failed=latest && ['failed','stopped','interrupted'].includes(latest.status)
+ const sequence=$('sequence')
+ if(live){lastRun=live.id;nextAt=0}
+ if(!live && !lastRun && automatic && nextAt===Infinity && latest?.task===$('task').value)lastRun=latest.id
+ if(!live && lastRun){
+   if(latest?.id!==lastRun||latest.status!=='complete')automatic=false
+   lastRun=null
+   nextAt=Date.now()+5000
+ }
+ if(cursor!==i){
+   cursor=i
+   if(i<d.tasks.length)$('task').value=d.tasks[i]
+   $('examples').value=''
+   if(requester&&!live){$('user').value=requester;role()}
+ }
+ $('progress').max=d.tasks.length
+ $('progress').value=d.tasks.length-todo.length
+ $('step').textContent=(d.tasks.length-todo.length)+' / '+d.tasks.length+' complete'
+ $('direction').textContent=!d.configured?'Configure the Bedrock key and restart the server.':
+ q?'Switch “Acting as” to '+q.user+' · '+d.people[q.user]+' and review the request below.':
+ live?'Follow the agent’s calls in Activity. Open Live draft to inspect its files.':
+ !todo.length?'Review the final deliverable and saved files in history and Workspace.':
+ automatic?'Next assignment starts in a few seconds. Pause to inspect the result.':
+ failed?'The last run did not finish. Review the error in Activity and retry when ready.':
+ 'Start the assignment below, or run all remaining assignments as the selected employee. Automatic mode uses the original prompts without examples.'
+ if(!todo.length)automatic=false
+ sequence.hidden=!todo.length&&!automatic
+ sequence.textContent=automatic?(live?'Pause after this assignment':'Pause sequence'):'Run remaining ('+todo.length+')'
+ sequence.disabled=!automatic&&(!!live||!d.configured)
+ $('probe').disabled=$('run').disabled=!!live||automatic||!d.configured
+ $('task').readOnly=$('examples').readOnly=automatic
+ if(automatic&&!live&&!submitting&&Date.now()>=nextAt)advance()
+}
+function advance(){
+ const i=remaining(data)[0]
+ if(i===undefined||submitting||data.active)return
+ $('task').value=data.tasks[i]
+ $('examples').value=''
+ $('user').value=requester
+ role()
+ nextAt=Infinity
+ send('run')
+}
+$('sequence').onclick=()=>{
+ if(automatic){automatic=false;draw();return}
+ if(submitting)return
+ requester=$('user').value
+ automatic=true
+ advance()
+}
+window.addEventListener('hashchange',()=>{
+ automatic=false;cursor=-1;requester=null;lastRun=null
+ $('task').readOnly=$('examples').readOnly=false
+ if(data)draw()
+})
+async function replay(id){
+ const d=await (await fetch('/state')).json()
+ const run=d.history.find(r=>r.id===id)
+ if(!run){document.body.textContent='Run unavailable';return}
+ const n=d.tasks.indexOf(run.task)
+ const cards=[]
+ const card=(who,txt,kind='')=>{if(txt)cards.push('<div class="entry '+kind+'"><h2>'+esc(who)+'</h2>'+notePreview(txt)+'</div>')}
+ for(const [i,e] of run.events.entries()){
+  const a=e.call
+  if(run.events[i+1]?.output?.error)continue
+  if(a?.tool==='ping'){
+   card('Agent · answer',a.answer)
+   card('Agent → '+a.user,a.message)
+   card('Agent · feedback requested',a.feedback_request,'question')
+  }
+  if(e.human)card('Simulated reply · '+d.people[e.human.user],e.human.decision==='delegate'?'Approved this and future E01 internal review extracts until revoked.':e.human.text||e.human.decision,'human')
+  if(e.delegation_used)card('Identity · delegated access','Used the existing grant to read '+e.delegation_used.params.app+' access.','human')
+ }
+ if(run.error)card('Run stopped',run.error,'question')
+ for(const [file,change] of Object.entries(run.memory_changes||{}))card((run.memory_saved?'Saved note · ':'Draft · ')+file,change.after)
+ document.body.innerHTML='<div id="story"><h2>Meridian / '+(n>=0?(n+1)+' · '+steps[n][0]:'Practice')+' · Recorded simulation</h2><h1>'+esc(run.task)+'</h1>'+cards.join('')+'</div>'
+}
+const replayId=new URLSearchParams(location.search).get('replay')
+if(replayId)replay(replayId)
+else{refresh();setInterval(refresh,1500)}
+</script><style>
+#story{max-width:800px;margin:4vh auto;padding:24px;font-size:17px;line-height:1.5;overflow-wrap:anywhere}
+#story h1{color:#173a36;font-size:26px;line-height:1.25;margin:12px 0 22px}
+#story h2{font:700 12px/1.5 system-ui;letter-spacing:1.5px;text-transform:uppercase;color:#346960;margin:0}
+#story .entry{background:white;border:1px solid #d9e2df;border-radius:13px;padding:18px 24px;margin:12px 0}
+#story .human{background:#ddf3e9;margin-left:7%}
+#story .question{border-left:4px solid #16806c}
+#story p{margin:8px 0 0}
+#story ul{margin:6px 0}
+#story code{font-size:.9em}
+</style></html>
